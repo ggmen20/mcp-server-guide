@@ -1,72 +1,60 @@
-"""Revision 2: grid, spacing, no navigation buttons, non-card sections, footer."""
+"""V3 regression checks: never change screen size or draw a footer."""
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
-
 root=Path(__file__).resolve().parents[1]
 scenes=json.loads((root/'scenes.json').read_text())
 assert [s['number'] for s in scenes]==[2,4,5,6]
-assert not (root/'screens/01.svg').exists(), 'Screen 1 must not be regenerated'
-WIDTH,MARGIN,GUTTER,COUNT=1440,100,20,12
-COLUMN=(WIDTH-2*MARGIN-(COUNT-1)*GUTTER)/COUNT
-assert COLUMN==85
-starts=[MARGIN+(COLUMN+GUTTER)*i for i in range(COUNT)]
-ends=[x+COLUMN for x in starts]
-
-def span(count):return COLUMN*count+GUTTER*(count-1)
+assert not (root/'screens/01.svg').exists()
+starts=[100+105*i for i in range(12)]
+ends=[x+85 for x in starts]
 
 def display(n):
-    return (n['name'] in ['Heading','Editorial heading','Card heading','Chart heading','Footer brand',
-                         'Completed sessions value','Weekly activity value']
-            or n['name'].startswith(('List heading','List number','Step heading','Step number')))
+    return (n['name'] in ['Heading','Editorial heading','Card heading']
+            or n['name'].startswith(('List heading','List number','Step heading','Step number','Statistic value')))
 
-for scene in scenes:
-    assert scene['w']==WIDTH
-    ET.parse(root/'screens'/f'0{scene["number"]}.svg')
-    def check(nodes,pw,ph,top=False):
+for s in scenes:
+    assert (s['w'],s['h'])==(1440,1024), 'Never resize the user’s screens'
+    xml=ET.parse(root/'screens'/f'0{s["number"]}.svg').getroot()
+    assert xml.attrib['width']=='1440' and xml.attrib['height']=='1024'
+    def check(nodes,w,h,top=False):
         for n in nodes:
-            name=(scene['number'],n['name'])
+            name=(s['number'],n['name'])
             assert n['type']!='button',name
-            assert n['x']>=0 and n['y']>=0,name
-            assert n['x']+n['w']<=pw and n['y']+n['h']<=ph,name
-            assert n['y']%8==0,name
-            # 1 px visual rules are strokes, not spacing blocks.
-            assert n['h']%8==0 or (n['type']=='rect' and n['h']==1),name
-            footer=n.get('role')=='footer'
-            if footer:
-                assert n['x']==0 and n['w']==WIDTH,name
-            elif top:
-                assert n['x'] in starts and n['x']+n['w'] in ends,name
-            else:
-                assert n['x']%8==0 and n['w']%8==0,name
-            if n['type']=='frame':check(n['children'],n['w'],n['h'],top=footer)
+            assert 0<=n['x'] and 0<=n['y'] and n['x']+n['w']<=w and n['y']+n['h']<=h,name
+            slot=n.get('role')=='footer-placeholder'
+            # 185 px is the user's exact exception; the final sample note aligns
+            # 96 px above it at y=719. Do not silently round either coordinate.
+            if not slot:
+                assert n['y']%8==0 or (s['number']==6 and n['name']=='Sample note' and n['y']==719),name
+                assert n['h']%8==0,name
+                if top:assert n['x'] in starts and n['x']+n['w'] in ends,name
+                else:assert n['x']%8==0 and n['w']%8==0,name
+            if n['type']=='frame':check(n['children'],n['w'],n['h'])
             if n['type']=='text':
-                assert n['size']>=16,name
-                assert n['line']>=n['size'] and n['line']%8==0,name
-                if not display(n):assert 16<=n['size']<=20,name
-    check(scene['children'],scene['w'],scene['h'],top=True)
-    content=[n for n in scene['children'] if n.get('role')!='footer']
+                assert n['size']>=16 and n['line']>=n['size'],name
+                if not display(n):assert n['size']<=20,name
+            if n['type']=='svg':
+                assert s['number']==5, 'No complex drawings on other screens'
+                art=ET.fromstring(n['svg']);tags=[t.tag.rsplit('}',1)[-1] for t in art.iter()]
+                assert tags.count('path')<=3 and not any(t in tags for t in ['circle','ellipse','image'])
+    check(s['children'],s['w'],s['h'],top=True)
+    content=[n for n in s['children'] if n.get('role')!='footer-placeholder']
     assert min(n['y'] for n in content)==96
     bottom=max(n['y']+n['h'] for n in content)
-    assert bottom==scene['contentBottom']
-    if scene['number']==6:
-        footer=next(n for n in scene['children'] if n.get('role')=='footer')
-        assert footer['y']-bottom==96
-        assert footer['y']+footer['h']==scene['h']
-        assert footer['children'], 'Footer must contain brand and links'
-    else:assert scene['h']-bottom==96
-    heading=next(n for n in scene['children'] if n['name']=='Heading')
-    assert heading['x']==310 and heading['w']==span(8)==820
-    frames=[n for n in scene['children'] if n['type']=='frame' and n.get('role')!='footer']
-    if scene['number']==5:
-        assert len(frames)==3
-        assert [n['x'] for n in frames]==[100,520,940]
-        assert all(n['w']==span(4)==400 for n in frames)
-        assert all(n['y']==304 and n['h']==448 for n in frames)
-    else:assert not frames, 'Sections 2, 4 and 6 must not use cards'
-
-print('PASS: 4 revised screens; 1440 px; 12 x 85 columns; 20 px gutter; 100 px margins;')
-print('8-column headings; 16–20 px body; 96 px top/bottom section padding; 8 px spacing;')
-print('no navigation buttons; only screen 5 uses cards; screen 6 has a full-width footer;')
-print('valid SVG; all boxes within bounds; screen 1 is not generated.')
-print('Source tariffs and original footer require the runtime audit inside Figma.')
+    assert bottom==s['contentBottom']
+    if s['number']==6:
+        slots=[n for n in s['children'] if n.get('role')=='footer-placeholder'];assert len(slots)==1
+        slot=slots[0]
+        assert (slot['x'],slot['y'],slot['w'],slot['h'])==(0,839,1440,185)
+        assert slot['children']==[] and slot['fill']==s['fill'] and not slot.get('stroke')
+        assert slot['y']-bottom==96 and slot['y']+slot['h']==1024
+    else:assert 1024-bottom==96
+    cards=[n for n in s['children'] if n['type']=='frame' and n.get('role')!='footer-placeholder']
+    if s['number']==5:
+        assert len(cards)==3 and [n['x'] for n in cards]==[100,520,940]
+        assert all((n['w'],n['h'])==(400,448) for n in cards)
+    else:assert not cards
+print('PASS: all screens 1440x1024; 96 px padding; exact empty 185 px footer slot;')
+print('no navigation buttons; no drawings on 2/4/6; only simple icons on 5; grid and text sizes.')
+print('The sample note at y=719 is the documented exception forced by 1024−185−96.')

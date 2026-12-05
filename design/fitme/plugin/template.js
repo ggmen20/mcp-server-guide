@@ -7,11 +7,10 @@ let styles={};
 let family='Kantumruy Pro';
 const ui=`<!doctype html><html lang="ru"><meta charset="utf-8"><style>
 body{font:14px/1.5 Arial,sans-serif;padding:20px;background:#f7f8f3;color:#171a14}h1{font-size:23px;margin:0 0 8px}p{color:#4a5342}label{display:flex;gap:10px;margin:16px 0}button{width:100%;padding:12px;border:1px solid #171a14;background:#d0dfb8;border-radius:8px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}#status{white-space:pre-wrap;max-height:280px;overflow:auto}small{color:#4a5342}</style>
-<h1>FitMe · правки v2</h1><p>Экраны 2, 4 и 6 — без карточек. На 5-м сохранены карточки, убраны кнопки. Внешние вертикальные отступы — 96 px.</p>
-<label><input type="checkbox" id="tariff" checked>Добавить копию тарифов: только отступы, сетка и отчёт проверки</label>
-<label><input type="checkbox" id="footer" checked>Взять исходный подвал с последнего экрана, если он сохранился</label>
+<h1>FitMe · правки v3</h1><p>Экраны 2, 4, 5 и 6 — строго 1440 × 1024. Без сложных рисунков. Снизу шестого — только пустое место 185 px.</p>
+<label><input type="checkbox" id="tariff" checked>Добавить неизменённую копию тарифов и отчёт проверки</label>
 <button id="run">Создать новую страницу</button><p id="status" role="status"></p><small>Экран 1 не копируется и не меняется. Другие оригиналы тоже не изменяются. Откройте Page 1 исходного файла перед запуском.</small>
-<script>document.getElementById('run').onclick=()=>{document.getElementById('run').disabled=true;document.getElementById('status').textContent='Создаю макеты…';parent.postMessage({pluginMessage:{type:'build',tariff:document.getElementById('tariff').checked,footer:document.getElementById('footer').checked}},'*')};onmessage=e=>{let m=e.data.pluginMessage;if(!m)return;document.getElementById('status').textContent=m.text;if(m.error)document.getElementById('run').disabled=false;else document.getElementById('run').textContent='Готово'}</script></html>`;
+<script>document.getElementById('run').onclick=()=>{document.getElementById('run').disabled=true;document.getElementById('status').textContent='Создаю макеты…';parent.postMessage({pluginMessage:{type:'build',tariff:document.getElementById('tariff').checked}},'*')};onmessage=e=>{let m=e.data.pluginMessage;if(!m)return;document.getElementById('status').textContent=m.text;if(m.error)document.getElementById('run').disabled=false;else document.getElementById('run').textContent='Готово'}</script></html>`;
 figma.showUI(ui,{width:460,height:680});
 function rgb(hex){return {r:parseInt(hex.slice(1,3),16)/255,g:parseInt(hex.slice(3,5),16)/255,b:parseInt(hex.slice(5,7),16)/255};}
 function paint(hex){return [{type:'SOLID',color:rgb(hex)}];}
@@ -73,84 +72,34 @@ function textAudit(frame){
  if(candidates.length)issues.push('Кегли '+candidates.join(', ')+' px допустимы как заголовки, но не основной текст.');
  return {sizes,issues};
 }
-function normaliseTariff(clone){
- clone.name='03 / TARIFF SELECTION · spacing checked';clone.layoutGrids=grid();
- const allVisible=clone.children.filter(n=>n.visible!==false);
- const backgrounds=allVisible.filter(n=>n.type==='RECTANGLE'&&Math.abs(n.x)<1&&Math.abs(n.y)<1&&n.width>=clone.width-1&&n.height>=clone.height-1);
- const visible=allVisible.filter(n=>!backgrounds.includes(n));
- if(!visible.length)return ['Тарифы пустые: внутренние отступы не проверены.'];
- if(clone.layoutMode&&clone.layoutMode!=='NONE')return ['У тарифов Auto Layout: автоматическая перестановка пропущена для сохранения дизайна. Проверьте отступы вручную.'];
- const top=Math.min(...visible.map(n=>n.y));
- for(const n of visible)n.y+=96-top;
- const bottom=Math.max(...visible.map(n=>n.y+n.height));
- clone.resize(1440,bottom+96);
- for(const bg of backgrounds){bg.x=0;bg.y=0;bg.resize(1440,clone.height);}
- const audit=textAudit(clone);
- const warnings=['Тарифы: верхний и нижний отступы по 96 px; сетка 12/20/100. Содержимое, цвета и шрифты не менялись.',
-  'Кегли тарифов (включая заголовки/цены): '+Object.keys(audit.sizes).join(', ')+' px.',...audit.issues];
- // Check card-like containers without moving or stretching them blindly.
- const cards=[];walk(clone,n=>{if(['FRAME','GROUP'].includes(n.type)&&n.width>=330&&n.width<=440&&n.height>=350)cards.push(n);});
- if(cards.length!==3)warnings.push('Структура тарифов не даёт однозначно выделить три карточки: проверьте их привязку к колонкам.');
- else{
-  const origin=clone.absoluteBoundingBox;
-  for(const card of cards){
-   const box=card.absoluteBoundingBox;
-   if(!origin||!box)continue;
-   const x=box.x-origin.x;
-   if(Math.min(...[100,520,940].map(v=>Math.abs(x-v)))>1||Math.abs(card.width-400)>1)
-    warnings.push('Карточка «'+card.name+'» не совпадает с 4 колонками (ожидается ширина 400 px, x = 100/520/940).');
-  }
+function auditTariff(clone){
+ const report=['Тарифы скопированы без изменений: размер '+clone.width+' × '+clone.height+' px.'];
+ const visible=clone.children.filter(n=>n.visible!==false&&!(n.type==='RECTANGLE'&&Math.abs(n.x)<1&&Math.abs(n.y)<1&&n.width>=clone.width-1&&n.height>=clone.height-1));
+ if(visible.length){
+  const top=Math.min(...visible.map(n=>n.y));const bottom=clone.height-Math.max(...visible.map(n=>n.y+n.height));
+  report.push('Внешние отступы тарифов по слоям: сверху '+top+' px, снизу '+bottom+' px.');
+  if(Math.abs(top-96)>1||Math.abs(bottom-96)>1)report.push('Отступы отличаются от 96 px. Автоматически не менялись, чтобы сохранить размер и дизайн.');
  }
- return warnings;
-}
-function sourceFooter(source){
- if(!source)return null;
- const direct=source.children.filter(n=>n.visible!==false);
- const eligible=direct.filter(n=>['FRAME','GROUP'].includes(n.type)&&n.width>=source.width-1&&n.y>=source.height*.55&&n.height>=60&&n.height<=source.height*.45);
- const named=eligible.find(n=>/footer|подвал|футер/i.test(n.name));
- const group=named||eligible.sort((a,b)=>b.width*b.height-a.width*a.height)[0];
- if(group){const clone=group.clone();return {node:clone,source:'group'};}
- // Older source footer may consist of a full-width rectangle plus siblings.
- const bg=direct.filter(n=>n.type==='RECTANGLE'&&n.width>=source.width*.95&&n.y>=source.height*.55&&n.height>=60&&n.height<=source.height*.45).sort((a,b)=>a.y-b.y)[0];
- if(!bg)return null;
- const frame=figma.createFrame();frame.name='Footer · restored from source';frame.resize(1440,source.height-bg.y);frame.fills=[];frame.clipsContent=false;
- for(const n of direct.filter(n=>n.y>=bg.y-1)){
-  const c=n.clone();frame.appendChild(c);c.x=n.x;c.y=n.y-bg.y;
- }
- return {node:frame,source:'siblings'};
+ const audit=textAudit(clone);report.push('Кегли тарифов: '+Object.keys(audit.sizes).join(', ')+' px.',...audit.issues);
+ report.push('Сетка, внутренние интервалы и назначение кеглей тарифов требуют визуальной проверки.');return report;
 }
 figma.ui.onmessage=async msg=>{
- if(msg.type!=='build'||running)return;running=true;let page=null;let detachedFooter=null;
+ if(msg.type!=='build'||running)return;running=true;let page=null;
  try{
-  await loadFonts();const source=await findSources();
-  // Harvest before switching pages; no source nodes are modified.
-  if(msg.footer)detachedFooter=sourceFooter(source.results);
-  page=figma.createPage();page.name='FitMe · revision 2 · 96 px';
-  const frames={};const report=[];
+  await loadFonts();const source=msg.tariff?await findSources():{tariff:null};
+  page=figma.createPage();page.name='FitMe · revision 3 · 1440x1024';const frames={};const report=[];
   for(const scene of SCENES){
-   const f=figma.createFrame();page.appendChild(f);f.name=scene.name;f.resize(scene.w,scene.h);f.fills=paint(scene.fill);f.layoutGrids=grid();f.clipsContent=true;
+   const f=figma.createFrame();page.appendChild(f);f.name=scene.name;f.resize(1440,1024);f.fills=paint(scene.fill);f.layoutGrids=grid();f.clipsContent=true;
    scene.children.forEach(n=>render(n,f));frames[scene.number]=f;
   }
-  if(msg.tariff&&source.tariff){const c=source.tariff.clone();page.appendChild(c);frames[3]=c;report.push(...normaliseTariff(c));}
-  else if(msg.tariff)report.push('Исходные тарифы не найдены. Экран 3 не создавался и не менялся.');
-  if(detachedFooter){
-   const fallback=frames[6].children.find(n=>n.name==='Footer');
-   const f=detachedFooter.node;frames[6].appendChild(f);f.x=0;f.y=928;f.name='Footer · restored from source';frames[6].resize(1440,928+f.height);
-   if(fallback)fallback.remove();detachedFooter=null;
-   report.push('Исходный подвал восстановлен на последнем экране. Его внутреннее оформление сохранено.');
-   report.push(...textAudit(f).issues.map(t=>'Подвал: '+t));
-  }else report.push('Подвал в SVG/новом экране воссоздан в зелёной стилистике; исходный блок не найден или его перенос отключён.');
+  if(msg.tariff&&source.tariff){const c=source.tariff.clone();page.appendChild(c);frames[3]=c;report.push(...auditTariff(c));}
+  else if(msg.tariff)report.push('Исходные тарифы не найдены. Экран 3 не менялся.');
   let y=0;for(const number of Object.keys(frames).map(Number).sort((a,b)=>a-b)){const f=frames[number];f.x=0;f.y=y;y+=f.height+96;}
   await figma.setCurrentPageAsync(page);figma.currentPage.selection=[frames[2]];figma.viewport.scrollAndZoomIntoView([frames[2]]);
-  const lines=['Готово: экраны 2, 4, 5, 6; без навигационных кнопок.',
-   'Экран 1 не копировался и не изменялся. Все оригиналы сохранены.',
-   'У новых секций по 96 px сверху/снизу. В 6-м нижний отступ — перед подвалом.',
-   family==='Inter'?'Резервный шрифт Inter: установите Kantumruy Pro для точного совпадения.':'Шрифт: Kantumruy Pro.',
-   ...new Set(report),'Отчёт не заменяет визуальную проверку исходных тарифов и подвала.'];
-  console.log(lines.join('\n'));figma.ui.postMessage({done:true,text:lines.join('\n')});figma.notify('FitMe v2: макеты готовы');
- }catch(e){
-  if(detachedFooter&&!detachedFooter.node.removed)detachedFooter.node.remove();
-  if(page&&!page.removed)page.remove();running=false;
-  figma.ui.postMessage({error:true,text:'Не удалось создать макеты: '+String(e.message||e)});
- }
+  const lines=['Готово: новые экраны строго 1440 × 1024.',
+   'Экран 1 не копировался и не изменялся. Оригиналы сохранены.',
+   'На 6-м пустой слот: X 0, Y 839, W 1440, H 185. Никакого подвала не добавлено.',
+   family==='Inter'?'Резервный шрифт Inter: установите Kantumruy Pro.':'Шрифт: Kantumruy Pro.',...report];
+  console.log(lines.join('\n'));figma.ui.postMessage({done:true,text:lines.join('\n')});figma.notify('FitMe v3: макеты готовы');
+ }catch(e){if(page&&!page.removed)page.remove();running=false;figma.ui.postMessage({error:true,text:'Не удалось создать макеты: '+String(e.message||e)});}
 };

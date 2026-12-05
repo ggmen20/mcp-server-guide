@@ -35,52 +35,39 @@ function setup({source=true,font='Kantumruy Pro',fail=false,footer=true,footerSi
   createNodeFromSvg(svg){if(failRender)throw Error('Simulated rendering error');assert.ok(svg.startsWith('<svg'));return new Node('SVG');},createPage(){const p=new Node('PAGE');root.appendChild(p);return p;},async setCurrentPageAsync(p){figma.currentPage=p;}};
  vm.runInNewContext(code,{figma,console:{log(){}}});return {root,page,before,messages,figma,hero,tariff};
 }
-test('new page has revised 2/4/5/6 and tariff copy; original 1 is untouched and never copied',async()=>{
- const a=setup();await a.figma.ui.onmessage({type:'build',tariff:true,footer:true});
+test('v3 keeps every new screen 1440x1024, never edits/copies 1, and leaves footer blank',async()=>{
+ const a=setup();await a.figma.ui.onmessage({type:'build',tariff:true});
  assert.equal(snapshot(a.page),a.before);assert.equal(a.root.children.length,2);
  const frames=a.figma.currentPage.children;assert.equal(frames.length,5);
- assert.ok(!frames.some(n=>n.name.startsWith('01')));assert.equal(a.messages.at(-1).done,true);
- const tariff=frames.find(n=>n.name.startsWith('03'));
- assert.equal(Math.min(...tariff.children.map(n=>n.y)),96);
- assert.equal(tariff.height-Math.max(...tariff.children.map(n=>n.y+n.height)),96);
- assert.match(a.messages.at(-1).text,/меньше 16 px: 12/);
+ assert.ok(!frames.some(n=>n.name.startsWith('01')));
+ for(const f of frames){assert.equal(f.width,1440);assert.equal(f.height,1024);}
+ const copied=frames.find(n=>n.children.some(c=>c.characters==='TARIFF SELECTION'));
+ assert.ok(copied);assert.equal(copied.children[0].y,137); // no automatic spacing edits
  const six=frames.find(n=>n.name.startsWith('06'));
- const footer=six.children.find(n=>n.name==='Footer · restored from source');
- assert.ok(footer);assert.equal(footer.y,928);assert.equal(six.height,1128);
- assert.ok(footer.children.some(n=>n.characters==='Original footer copy'));
- await a.figma.ui.onmessage({type:'build',tariff:true,footer:true});assert.equal(a.root.children.length,2);
+ const slot=six.children.find(n=>n.name==='Footer placeholder · 185 px');
+ assert.ok(slot);assert.equal(slot.y,839);assert.equal(slot.height,185);assert.equal(slot.children.length,0);
+ assert.ok(!six.children.some(n=>n.name.includes('restored')));
+ assert.match(a.messages.at(-1).text,/меньше 16 px: 12/);
+ await a.figma.ui.onmessage({type:'build',tariff:true});assert.equal(a.root.children.length,2);
 });
-test('restores rectangle-and-sibling source footer without changing original',async()=>{
+test('does not restore the source footer even if the old footer option is passed',async()=>{
  const a=setup({footerSiblings:true});await a.figma.ui.onmessage({type:'build',tariff:false,footer:true});
  assert.equal(snapshot(a.page),a.before);
- const f=a.figma.currentPage.children.find(n=>n.name.startsWith('06')).children.find(n=>n.name==='Footer · restored from source');
- assert.equal(f.height,200);assert.ok(f.children.some(n=>n.characters==='Original footer copy'));
-});
-test('standalone mode uses reconstructed footer and creates four screens',async()=>{
- const a=setup({source:false});await a.figma.ui.onmessage({type:'build',tariff:true,footer:true});
- assert.equal(a.figma.currentPage.children.length,4);assert.match(a.messages.at(-1).text,/тарифы не найдены/);
  const six=a.figma.currentPage.children.find(n=>n.name.startsWith('06'));
- assert.ok(six.children.some(n=>n.name==='Footer'));assert.equal(six.height,1192);
+ assert.equal(six.height,1024);assert.equal(six.children.filter(n=>n.name.includes('Footer')).length,1);
+ assert.equal(six.children.find(n=>n.name.includes('Footer')).children.length,0);
 });
-test('auto layout tariff is not rearranged blindly; warning is shown',async()=>{
- const a=setup({autoLayout:true});await a.figma.ui.onmessage({type:'build',tariff:true,footer:false});
- assert.equal(snapshot(a.page),a.before);assert.match(a.messages.at(-1).text,/Auto Layout/);
+test('standalone mode creates four fixed-size screens',async()=>{
+ const a=setup({source:false});await a.figma.ui.onmessage({type:'build',tariff:true});
+ assert.equal(a.figma.currentPage.children.length,4);assert.match(a.messages.at(-1).text,/тарифы не найдены/);
 });
 test('font fallback is disclosed',async()=>{
- const a=setup({font:'Inter'});await a.figma.ui.onmessage({type:'build',tariff:false,footer:false});assert.match(a.messages.at(-1).text,/Резервный шрифт Inter/);
+ const a=setup({font:'Inter'});await a.figma.ui.onmessage({type:'build',tariff:false});assert.match(a.messages.at(-1).text,/Резервный шрифт Inter/);
 });
-test('font error leaves original file unchanged',async()=>{
- const a=setup({fail:true});await a.figma.ui.onmessage({type:'build',tariff:true,footer:true});assert.equal(a.root.children.length,1);assert.equal(snapshot(a.page),a.before);assert.equal(a.messages.at(-1).error,true);
+test('font error leaves source unchanged',async()=>{
+ const a=setup({fail:true});await a.figma.ui.onmessage({type:'build',tariff:true});assert.equal(a.root.children.length,1);assert.equal(snapshot(a.page),a.before);assert.equal(a.messages.at(-1).error,true);
 });
-
-test('full-frame tariff backgrounds do not count as content padding',async()=>{
- const a=setup({fullBackground:true});await a.figma.ui.onmessage({type:'build',tariff:true,footer:false});
- assert.equal(snapshot(a.page),a.before);const t=a.figma.currentPage.children.find(n=>n.name.startsWith('03'));
- const bg=t.children.find(n=>n.name==='Full frame background');assert.equal(bg.y,0);assert.equal(bg.height,t.height);
- const content=t.children.filter(n=>n!==bg);assert.equal(Math.min(...content.map(n=>n.y)),96);
- assert.equal(t.height-Math.max(...content.map(n=>n.y+n.height)),96);
-});
-test('rendering error after harvesting footer cleans up every temporary copy',async()=>{
- const a=setup({failRender:true});await a.figma.ui.onmessage({type:'build',tariff:true,footer:true});
+test('rendering failure removes partial page and leaves source unchanged',async()=>{
+ const a=setup({failRender:true});await a.figma.ui.onmessage({type:'build',tariff:true});
  assert.equal(a.root.children.length,1);assert.equal(snapshot(a.page),a.before);assert.equal(a.messages.at(-1).error,true);
 });
