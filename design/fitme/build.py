@@ -1,12 +1,14 @@
-"""Build revision 4: fixed 1440x1024 screens, simple typography, empty footer slot."""
+"""Build revision 5: fixed 1440x1024 screens, simple typography, empty footer slot."""
 from pathlib import Path
 from html import escape
 import json
+import base64
 
 ROOT=Path(__file__).resolve().parent
 BG='#D0DFB8'
 INK='#171A14'
 MUTED='#4A5342'
+ACCENTS=['#D4E7EE','#CEBAE1','#FBE385']
 
 def rect(name,x,y,w,h,fill,radius=0,stroke=None):
     return dict(type='rect',name=name,x=x,y=y,w=w,h=h,fill=fill,radius=radius,stroke=stroke)
@@ -30,6 +32,16 @@ CATEGORY_CARDS=[
  ('cardio','Cardio',['Get moving with energising','sessions. Choose your intensity','and find your own rhythm.'])
 ]
 
+def image(name,x,y,w,h,asset):
+    return dict(type='image',name=name,x=x,y=y,w=w,h=h,asset=asset,
+                data=base64.b64encode((ROOT/'assets'/asset).read_bytes()).decode())
+
+def badge(name,x,y,w,h,color):
+    n=rect(name,x,y,w,h,'#FFFFFF',24,color)
+    n['strokeWidth']=6
+    return n
+
+
 def header(title,subtitle):
     return [text('Heading',310,96,820,title,56,700,INK,'CENTER',72),
             text('Introduction',310,200,820,subtitle,20,400,MUTED,'CENTER',32)]
@@ -46,23 +58,29 @@ def information():
         (352,'01','Made for you','Start with your goals and your current level.\nFind a comfortable place to begin.'),
         (552,'02','Fits your day','Move at home or on the go. Short sessions\nmake it easier to stay consistent.'),
         (752,'03','See your progress','Keep track of completed workouts and\nnotice the small steps adding up.')]:
-        n += [text('List number '+num,730,y,85,num,24,500,line=32),
+        n += [badge('Number surround '+num,730,y-16,85,64,ACCENTS[int(num)-1]),
+              text('List number '+num,730,y,85,num,24,500,INK,'CENTER',32),
               text('List heading '+num,835,y,505,title,24,600,line=32),
               text('List body '+num,835,y+56,505,desc,20,400,MUTED,line=32)]
+    n += [image('Shoe from your main screen',100,784,190,104,'shoe.png'),
+          image('Dumbbell from your main screen',310,784,190,104,'dumbbell.png')]
     n += [text('Closing line',310,904,820,'Start small. Keep moving.',18,400,MUTED,'CENTER',24)]
     return scene(2,'INFORMATION',n)
 
 def about():
     n=header('ABOUT APP','Your next good habit starts here.\nThree simple steps from a goal to a routine.')
+    n += [image('App screenshot from your main screen',205,320,400,608,'phone.png')]
     for y,num,title,desc in [
-        (336,'01','Set your goal','Choose what you want to work on, your level\nand the time you would like to spend moving.\nStart with what feels comfortable.'),
-        (536,'02','Find your workout','Explore sessions for strength, mobility and cardio.\nFollow a clear exercise guide and move\nat a pace that feels right.'),
-        (736,'03','Build your habit','Save your activity and follow your progress.\nCome back when you are ready for your next\nsmall step.')]:
-        n += [text('Step number '+num,100,y,85,num,40,500,line=48),
-              text('Step heading '+num,310,y,295,title,28,500,line=40),
-              text('Step body '+num,730,y,610,desc,20,400,MUTED,line=32)]
-    n += [text('Closing line',310,904,820,'Small steps. Stronger you.',18,400,MUTED,'CENTER',24)]
+        (336,'01','Set your goal','Choose what you want to work on,\nyour level and the time you would like\nto spend moving. Start with what feels\ncomfortable.'),
+        (536,'02','Find your workout','Explore sessions for strength, mobility\nand cardio. Follow a clear exercise\nguide and move at a pace that feels\nright.'),
+        (736,'03','Build your habit','Save your activity and follow your\nprogress. Come back when you are\nready for your next small step.')]:
+        n += [badge('Step surround '+num,730,y-8,85,64,ACCENTS[int(num)-1]),
+              text('Step number '+num,730,y,85,num,40,500,INK,'CENTER',48),
+              text('Step heading '+num,835,y,505,title,28,500,line=40),
+              text('Step body '+num,835,y+56,505,desc,20,400,MUTED,line=24)]
+    n += [text('Closing line',730,904,610,'Small steps. Stronger you.',18,400,MUTED,'CENTER',24)]
     return scene(4,'ABOUT APP',n)
+
 
 def categories():
     n=header('TRAINING CATEGORIES','Different ways to move. One place to begin.\nChoose what feels good today.')
@@ -83,9 +101,13 @@ def results():
         (100,'12','sessions completed','Keep a simple record of the\nworkouts you have finished.\nEvery session counts.'),
         (520,'3','active days per week','A little regular movement can\nbecome part of your week.\nChoose a rhythm that suits you.'),
         (940,'4','weeks of activity','Look back at your routine\nand notice the small steps\nyou have taken.')]:
-        n += [text('Statistic value '+value,x,328,400,value,56,500,line=72),
+        n += [badge('Statistic surround '+value,x,320,85,88,ACCENTS[[100,520,940].index(x)]),
+              text('Statistic value '+value,x,328,85,value,56,500,INK,'CENTER',72),
               text('Statistic label '+value,x,424,400,label,20,500,line=32),
               text('Statistic body '+value,x,488,400,description,20,400,MUTED,line=32)]
+    n += [image('Shoe from your main screen',310,320,190,96,'shoe.png'),
+          image('Clock from your main screen',835,312,85,104,'clock.png'),
+          image('Heart from your main screen',1150,312,190,104,'heart.png')]
     n += [text('Results summary',310,616,820,'Follow your own progress, not someone else’s pace.\nA steady routine is built over time.',20,400,MUTED,'CENTER',32),
           # Fixed height 1024 and footer 185 force y=839 for the footer.
           # Exactly 96 px above it means the last text box ends at 743.
@@ -98,36 +120,22 @@ def results():
 
 def svg_node(n):
     x,y,w,h=n['x'],n['y'],n['w'],n['h'];label=escape(n['name'],quote=True)
+    if n['type']=='image':
+        return f'<image id="{label}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{n["data"]}"/>'
     if n['type']=='svg':return f'<g id="{label}" transform="translate({x} {y})">'+n['svg']+'</g>'
     if n['type']=='text':
         anchor={'LEFT':'start','CENTER':'middle','RIGHT':'end'}[n['align']]
         tx=x+{'LEFT':0,'CENTER':w/2,'RIGHT':w}[n['align']]
         lines=''.join(f'<tspan x="{tx}" y="{y+i*n["line"]+n["size"]*.99}">{escape(t)}</tspan>' for i,t in enumerate(n['text'].split('\n')))
         return f'<text id="{label}" fill="{n["color"]}" font-family="Kantumruy Pro, Arial, sans-serif" font-size="{n["size"]}" font-weight="{n["weight"]}" text-anchor="{anchor}">{lines}</text>'
-    stroke=f' stroke="{n["stroke"]}" stroke-width="1"' if n.get('stroke') else ''
-    shape=f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{n.get("radius",0)}" fill="{n["fill"]}"{stroke}/>'
+    stroke=f' stroke="{n["stroke"]}" stroke-width="{n.get("strokeWidth",1)}"' if n.get('stroke') else ''
+    inset=n.get('strokeWidth',1)/2 if n.get('stroke') and n.get('strokeWidth',1)>1 else 0
+    shape=f'<rect x="{x+inset if inset else x}" y="{y+inset if inset else y}" width="{w-2*inset if inset else w}" height="{h-2*inset if inset else h}" rx="{max(0,n.get("radius",0)-inset) if inset else n.get("radius",0)}" fill="{n["fill"]}"{stroke}/>'
     if n['type']=='frame':shape+=f'<g transform="translate({x} {y})">'+''.join(svg_node(c) for c in n['children'])+'</g>'
     return f'<g id="{label}">{shape}</g>'
 
-def add_accents(s):
-    # Color-only revision. Existing text, geometry, icons and footer slot stay exact.
-    yellow='#F5DB72'
-    lavender='#C6B8DA'
-    marks=[]
-    if s['number']==2:
-        marks.append(rect('Accent / pace highlight',100,568,190,24,lavender))
-        for y,num,color in [(392,'01',yellow),(592,'02',lavender),(792,'03',yellow)]:
-            marks.append(rect('Accent / list '+num,730,y,85,8,color))
-    elif s['number']==4:
-        for y,num,color in [(360,'01',yellow),(560,'02',lavender),(760,'03',yellow)]:
-            marks.append(rect('Accent / step heading '+num,310,y,295,16,color))
-    elif s['number']==6:
-        for x,num,color in [(100,'12',yellow),(520,'3',lavender),(940,'4',yellow)]:
-            marks.append(rect('Accent / statistic '+num,x,384,85,16,color))
-    s['children']=marks+s['children']
-    return s
+SCENES=[information(),about(),categories(),results()]
 
-SCENES=[add_accents(s) for s in [information(),about(),categories(),results()]]
 if __name__=='__main__':
     for s in SCENES:
         svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1024" viewBox="0 0 1440 1024" role="img" aria-label="{s["name"]}"><title>{s["name"]}</title><rect width="1440" height="1024" fill="{BG}"/>'+''.join(svg_node(n) for n in s['children'])+'</svg>'
@@ -135,4 +143,4 @@ if __name__=='__main__':
     (ROOT/'scenes.json').write_text(json.dumps(SCENES,ensure_ascii=False,indent=2))
     template=(ROOT/'plugin/template.js').read_text()
     (ROOT/'plugin/code.js').write_text(template.replace('/*__SCENES__*/[]',json.dumps(SCENES,ensure_ascii=False)))
-    print('Built v4: all four screens 1440 x 1024; empty 185 px footer slot.')
+    print('Built v5: all four screens 1440 x 1024; empty 185 px footer slot.')

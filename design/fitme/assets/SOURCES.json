@@ -1,0 +1,44 @@
+{
+  "source": "User-provided image-5.png, the unchanged first screen",
+  "source_dimensions": [
+    2880,
+    2048
+  ],
+  "coordinate_reference": [
+    1440,
+    1024
+  ],
+  "crops": {
+    "shoe": [
+      96,
+      408,
+      268,
+      492
+    ],
+    "dumbbell": [
+      368,
+      380,
+      520,
+      444
+    ],
+    "clock": [
+      1024,
+      376,
+      1128,
+      508
+    ],
+    "heart": [
+      1072,
+      832,
+      1216,
+      944
+    ],
+    "phone": [
+      528,
+      322,
+      916,
+      1024
+    ]
+  },
+  "processing": "2x crops; disconnected neighbouring objects removed from small stickers, original flat green background retained; no AI generation"
+}

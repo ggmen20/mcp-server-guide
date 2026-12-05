@@ -1,4 +1,4 @@
-"""V4 regression checks: never change screen size or draw a footer."""
+"""V5 regression checks: never change screen size or draw a footer."""
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -56,5 +56,5 @@ for s in scenes:
         assert all((n['w'],n['h'])==(400,448) for n in cards)
     else:assert not cards
 print('PASS: all screens 1440x1024; 96 px padding; exact empty 185 px footer slot;')
-print('no navigation buttons; no drawings on 2/4/6; only simple icons on 5; grid and text sizes.')
+print('no navigation buttons; ready PNG assets on 2/4/6; only simple vector icons on 5; grid and text sizes.')
 print('The sample note at y=719 is the documented exception forced by 1024−185−96.')
