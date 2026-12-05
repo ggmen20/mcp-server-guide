@@ -35,7 +35,7 @@ function setup({source=true,font='Kantumruy Pro',fail=false,footer=true,footerSi
   createNodeFromSvg(svg){if(failRender)throw Error('Simulated rendering error');assert.ok(svg.startsWith('<svg'));return new Node('SVG');},createPage(){const p=new Node('PAGE');root.appendChild(p);return p;},async setCurrentPageAsync(p){figma.currentPage=p;}};
  vm.runInNewContext(code,{figma,console:{log(){}}});return {root,page,before,messages,figma,hero,tariff};
 }
-test('v3 keeps every new screen 1440x1024, never edits/copies 1, and leaves footer blank',async()=>{
+test('v4 keeps every new screen 1440x1024, never edits/copies 1, and leaves footer blank',async()=>{
  const a=setup();await a.figma.ui.onmessage({type:'build',tariff:true});
  assert.equal(snapshot(a.page),a.before);assert.equal(a.root.children.length,2);
  const frames=a.figma.currentPage.children;assert.equal(frames.length,5);

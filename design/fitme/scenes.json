@@ -9,6 +9,50 @@
     "contentBottom": 928,
     "children": [
       {
+        "type": "rect",
+        "name": "Accent / pace highlight",
+        "x": 100,
+        "y": 568,
+        "w": 190,
+        "h": 24,
+        "fill": "#C6B8DA",
+        "radius": 0,
+        "stroke": null
+      },
+      {
+        "type": "rect",
+        "name": "Accent / list 01",
+        "x": 730,
+        "y": 392,
+        "w": 85,
+        "h": 8,
+        "fill": "#F5DB72",
+        "radius": 0,
+        "stroke": null
+      },
+      {
+        "type": "rect",
+        "name": "Accent / list 02",
+        "x": 730,
+        "y": 592,
+        "w": 85,
+        "h": 8,
+        "fill": "#C6B8DA",
+        "radius": 0,
+        "stroke": null
+      },
+      {
+        "type": "rect",
+        "name": "Accent / list 03",
+        "x": 730,
+        "y": 792,
+        "w": 85,
+        "h": 8,
+        "fill": "#F5DB72",
+        "radius": 0,
+        "stroke": null
+      },
+      {
         "type": "text",
         "name": "Heading",
         "x": 310,
@@ -215,6 +259,39 @@
     "contentTop": 96,
     "contentBottom": 928,
     "children": [
+      {
+        "type": "rect",
+        "name": "Accent / step heading 01",
+        "x": 310,
+        "y": 360,
+        "w": 295,
+        "h": 16,
+        "fill": "#F5DB72",
+        "radius": 0,
+        "stroke": null
+      },
+      {
+        "type": "rect",
+        "name": "Accent / step heading 02",
+        "x": 310,
+        "y": 560,
+        "w": 295,
+        "h": 16,
+        "fill": "#C6B8DA",
+        "radius": 0,
+        "stroke": null
+      },
+      {
+        "type": "rect",
+        "name": "Accent / step heading 03",
+        "x": 310,
+        "y": 760,
+        "w": 295,
+        "h": 16,
+        "fill": "#F5DB72",
+        "radius": 0,
+        "stroke": null
+      },
       {
         "type": "text",
         "name": "Heading",
@@ -672,6 +749,39 @@
     "contentTop": 96,
     "contentBottom": 743,
     "children": [
+      {
+        "type": "rect",
+        "name": "Accent / statistic 12",
+        "x": 100,
+        "y": 384,
+        "w": 85,
+        "h": 16,
+        "fill": "#F5DB72",
+        "radius": 0,
+        "stroke": null
+      },
+      {
+        "type": "rect",
+        "name": "Accent / statistic 3",
+        "x": 520,
+        "y": 384,
+        "w": 85,
+        "h": 16,
+        "fill": "#C6B8DA",
+        "radius": 0,
+        "stroke": null
+      },
+      {
+        "type": "rect",
+        "name": "Accent / statistic 4",
+        "x": 940,
+        "y": 384,
+        "w": 85,
+        "h": 16,
+        "fill": "#F5DB72",
+        "radius": 0,
+        "stroke": null
+      },
       {
         "type": "text",
         "name": "Heading",

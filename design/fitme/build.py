@@ -1,4 +1,4 @@
-"""Build revision 3: fixed 1440x1024 screens, simple typography, empty footer slot."""
+"""Build revision 4: fixed 1440x1024 screens, simple typography, empty footer slot."""
 from pathlib import Path
 from html import escape
 import json
@@ -109,7 +109,25 @@ def svg_node(n):
     if n['type']=='frame':shape+=f'<g transform="translate({x} {y})">'+''.join(svg_node(c) for c in n['children'])+'</g>'
     return f'<g id="{label}">{shape}</g>'
 
-SCENES=[information(),about(),categories(),results()]
+def add_accents(s):
+    # Color-only revision. Existing text, geometry, icons and footer slot stay exact.
+    yellow='#F5DB72'
+    lavender='#C6B8DA'
+    marks=[]
+    if s['number']==2:
+        marks.append(rect('Accent / pace highlight',100,568,190,24,lavender))
+        for y,num,color in [(392,'01',yellow),(592,'02',lavender),(792,'03',yellow)]:
+            marks.append(rect('Accent / list '+num,730,y,85,8,color))
+    elif s['number']==4:
+        for y,num,color in [(360,'01',yellow),(560,'02',lavender),(760,'03',yellow)]:
+            marks.append(rect('Accent / step heading '+num,310,y,295,16,color))
+    elif s['number']==6:
+        for x,num,color in [(100,'12',yellow),(520,'3',lavender),(940,'4',yellow)]:
+            marks.append(rect('Accent / statistic '+num,x,384,85,16,color))
+    s['children']=marks+s['children']
+    return s
+
+SCENES=[add_accents(s) for s in [information(),about(),categories(),results()]]
 if __name__=='__main__':
     for s in SCENES:
         svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1024" viewBox="0 0 1440 1024" role="img" aria-label="{s["name"]}"><title>{s["name"]}</title><rect width="1440" height="1024" fill="{BG}"/>'+''.join(svg_node(n) for n in s['children'])+'</svg>'
@@ -117,4 +135,4 @@ if __name__=='__main__':
     (ROOT/'scenes.json').write_text(json.dumps(SCENES,ensure_ascii=False,indent=2))
     template=(ROOT/'plugin/template.js').read_text()
     (ROOT/'plugin/code.js').write_text(template.replace('/*__SCENES__*/[]',json.dumps(SCENES,ensure_ascii=False)))
-    print('Built v3: all four screens 1440 x 1024; empty 185 px footer slot.')
+    print('Built v4: all four screens 1440 x 1024; empty 185 px footer slot.')

@@ -13,12 +13,12 @@ for s in scenes:
     assert struct.unpack('>II',png[16:24])==(s['w'],s['h']), 'Re-render PNG previews first'
 files=['README.md','index.html','plugin/manifest.json','plugin/code.js','fonts/KantumruyPro.ttf','fonts/OFL.txt']
 files += [f'screens/0{s["number"]}.{ext}' for s in scenes for ext in ['svg','png']]
-archive=root/'FitMe-Figma-v3.zip'
+archive=root/'FitMe-Figma-v4.zip'
 with ZipFile(archive,'w',ZIP_DEFLATED) as z:
     for name in files:z.write(root/name,'FitMe/'+name)
 with ZipFile(archive) as z:
     assert z.testzip() is None
     for name in files:assert z.read('FitMe/'+name)==(root/name).read_bytes()
-# Preserve the user's previously working download URL as an alias of v3.
+# Preserve the user's previously working download URL as an alias of v4.
 shutil.copyfile(archive,root/'FitMe-Figma.zip')
 print(f'Packaged {len(files)} files: {archive.name}, {archive.stat().st_size} bytes')

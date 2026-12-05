@@ -1,4 +1,4 @@
-"""V3 regression checks: never change screen size or draw a footer."""
+"""V4 regression checks: never change screen size or draw a footer."""
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET

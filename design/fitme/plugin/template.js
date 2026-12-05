@@ -7,7 +7,7 @@ let styles={};
 let family='Kantumruy Pro';
 const ui=`<!doctype html><html lang="ru"><meta charset="utf-8"><style>
 body{font:14px/1.5 Arial,sans-serif;padding:20px;background:#f7f8f3;color:#171a14}h1{font-size:23px;margin:0 0 8px}p{color:#4a5342}label{display:flex;gap:10px;margin:16px 0}button{width:100%;padding:12px;border:1px solid #171a14;background:#d0dfb8;border-radius:8px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}#status{white-space:pre-wrap;max-height:280px;overflow:auto}small{color:#4a5342}</style>
-<h1>FitMe · правки v3</h1><p>Экраны 2, 4, 5 и 6 — строго 1440 × 1024. Без сложных рисунков. Снизу шестого — только пустое место 185 px.</p>
+<h1>FitMe · правки v4</h1><p>Экраны 2, 4, 5 и 6 — строго 1440 × 1024. Без сложных рисунков. Снизу шестого — только пустое место 185 px.</p>
 <label><input type="checkbox" id="tariff" checked>Добавить неизменённую копию тарифов и отчёт проверки</label>
 <button id="run">Создать новую страницу</button><p id="status" role="status"></p><small>Экран 1 не копируется и не меняется. Другие оригиналы тоже не изменяются. Откройте Page 1 исходного файла перед запуском.</small>
 <script>document.getElementById('run').onclick=()=>{document.getElementById('run').disabled=true;document.getElementById('status').textContent='Создаю макеты…';parent.postMessage({pluginMessage:{type:'build',tariff:document.getElementById('tariff').checked}},'*')};onmessage=e=>{let m=e.data.pluginMessage;if(!m)return;document.getElementById('status').textContent=m.text;if(m.error)document.getElementById('run').disabled=false;else document.getElementById('run').textContent='Готово'}</script></html>`;
@@ -87,7 +87,7 @@ figma.ui.onmessage=async msg=>{
  if(msg.type!=='build'||running)return;running=true;let page=null;
  try{
   await loadFonts();const source=msg.tariff?await findSources():{tariff:null};
-  page=figma.createPage();page.name='FitMe · revision 3 · 1440x1024';const frames={};const report=[];
+  page=figma.createPage();page.name='FitMe · revision 4 · 1440x1024';const frames={};const report=[];
   for(const scene of SCENES){
    const f=figma.createFrame();page.appendChild(f);f.name=scene.name;f.resize(1440,1024);f.fills=paint(scene.fill);f.layoutGrids=grid();f.clipsContent=true;
    scene.children.forEach(n=>render(n,f));frames[scene.number]=f;
@@ -100,6 +100,6 @@ figma.ui.onmessage=async msg=>{
    'Экран 1 не копировался и не изменялся. Оригиналы сохранены.',
    'На 6-м пустой слот: X 0, Y 839, W 1440, H 185. Никакого подвала не добавлено.',
    family==='Inter'?'Резервный шрифт Inter: установите Kantumruy Pro.':'Шрифт: Kantumruy Pro.',...report];
-  console.log(lines.join('\n'));figma.ui.postMessage({done:true,text:lines.join('\n')});figma.notify('FitMe v3: макеты готовы');
+  console.log(lines.join('\n'));figma.ui.postMessage({done:true,text:lines.join('\n')});figma.notify('FitMe v4: макеты готовы');
  }catch(e){if(page&&!page.removed)page.remove();running=false;figma.ui.postMessage({error:true,text:'Не удалось создать макеты: '+String(e.message||e)});}
 };
