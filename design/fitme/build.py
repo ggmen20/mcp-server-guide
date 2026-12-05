@@ -81,22 +81,10 @@ ART = {
 <path d="M77 86H54m29 15H64m177-51 9-13m-18 5 22 5" fill="none"/>''')
 }
 
-PAGES = [
-    dict(number=2, title='INFORMATION', subtitle=['A little movement. A lasting change.', 'Find a routine that feels right for you.'],
-         cards=[('target', 'Made for you', ['Workouts matched to your goals,', 'fitness level and the way you', 'like to move.']),
-                ('calendar', 'Fits your day', ['At home or on the go. Choose', 'a short session and make room', 'for movement in your day.']),
-                ('progress', 'See your progress', ['Keep track of completed sessions,', 'celebrate small wins and build', 'a routine that lasts.'])],
-         left='Back to home', right='Explore plans', footer='Your pace. Your space. Your progress.'),
-    dict(number=4, title='ABOUT APP', subtitle=['Your next good habit starts here.', 'Three simple steps from a goal to a routine.'],
-         cards=[('goals', 'Set your goal', ['Tell us what you want to work on.', 'Choose your level and how much', 'time you have for yourself.']),
-                ('phone', 'Find your workout', ['Follow clear exercise guides', 'and discover sessions that fit', 'your mood, space and schedule.']),
-                ('trophy', 'Build your habit', ['Save your activity, follow your', 'progress and take the next step', 'when you feel ready.'])],
-         left='View plans', right='Find a workout', footer='Small steps. Stronger you.'),
-    dict(number=5, title='TRAINING CATEGORIES', subtitle=['Different ways to move. One place to begin.', 'Choose what feels good today.'],
-         cards=[('strength', 'Strength', ['Build strength with controlled', 'full-body sessions. Start with', 'bodyweight or add equipment.']),
-                ('yoga', 'Yoga & mobility', ['Slow down, stretch and reconnect.', 'Explore gentle flows for balance,', 'flexibility and everyday movement.']),
-                ('cardio', 'Cardio', ['Get moving with energising', 'sessions. Choose your intensity', 'and find your own rhythm.'])],
-         left='About FitMe', right='See the results', footer='Move your way. Feel the difference.')
+CATEGORY_CARDS = [
+    ('strength', 'Strength', ['Build strength with controlled', 'full-body sessions. Start with', 'bodyweight or add equipment.']),
+    ('yoga', 'Yoga & mobility', ['Slow down, stretch and reconnect.', 'Explore gentle flows for balance,', 'flexibility and everyday movement.']),
+    ('cardio', 'Cardio', ['Get moving with energising', 'sessions. Choose your intensity', 'and find your own rhythm.'])
 ]
 
 
@@ -109,26 +97,134 @@ def text(name, x, y, w, value, size=18, weight=400, color=INK, align='LEFT', lin
                 size=size, weight=weight, color=color, align=align, line=line or 24)
 
 
-def scene(p):
-    n = [text('Section label',100,48,295,'FITME / MOVE YOUR WAY',16,500,MUTED),
-         text('Section number',1150,48,190,f"0{p['number']} / 06",16,500,MUTED,'RIGHT'),
-         text('Heading',310,96,820,p['title'],56,700,INK,'CENTER',72),
-         text('Introduction',310,200,820,'\n'.join(p['subtitle']),20,400,MUTED,'CENTER',32)]
-    for i, (icon,title,lines) in enumerate(p['cards']):
-        x=100+i*420
-        # A semantic card frame becomes a real Figma Frame, not a flattened image.
-        children=[dict(type='svg',name=title+' / illustration',x=24,y=24,w=352,h=208,svg=ART[icon]),
+def svg(name,x,y,w,h,content):
+    return dict(type='svg',name=name,x=x,y=y,w=w,h=h,svg=content)
+
+
+def artwork(w,h,content):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><g stroke="{INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{content}</g></svg>'
+
+
+RUNNER=artwork(505,576,'''<ellipse cx="250" cy="295" rx="229" ry="224" fill="#E5EDDA" stroke="none"/>
+<path d="M64 505h371" fill="none"/><path d="M108 483q-32-67-47-54 21 5 28 52m18 3q-7-69 18-64-3 29-18 64" fill="#C6B8DA"/>
+<circle cx="287" cy="153" r="28" fill="#F5DB72"/><path d="M260 148q-6-38 26-36 35 0 32 35l-17-14-18 8Z" fill="#171A14"/>
+<path d="m263 190 41 18-35 116-69-30Z" fill="#F5DB72"/>
+<path d="m273 212-67 38-49-41m142 20 49 43 48-19" fill="none" stroke-width="21"/>
+<path d="m203 294 66 30-57 76-73 73-25-20 67-85 34-55m55 8 64 65 42 84-29 12-52-77-61-35" fill="#C6B8DA"/>
+<path d="m111 451 31 22-7 22h-61q-8-12 14-23Zm235 19 31-9 26 22q8 14-9 16l-44-6Z" fill="white"/>
+<path d="m75 133 9-20m-23 7 30 7m318 43 10-21m-24 6 31 8M139 101l-7-18M400 382l20 5" fill="none"/>
+<circle cx="125" cy="321" r="9" fill="#F5DB72" stroke="none"/>''')
+
+PHONE=artwork(400,560,'''<ellipse cx="200" cy="286" rx="198" ry="226" fill="#E5EDDA" stroke="none"/>
+<g transform="translate(16 22.4) scale(.92) rotate(-5 200 280)"><rect x="60" y="4" width="280" height="552" rx="46" fill="#171A14"/>
+<rect x="70" y="14" width="260" height="532" rx="37" fill="white"/>
+<rect x="143" y="16" width="114" height="24" rx="12" fill="#171A14"/>
+<path d="M98 72h85m-85 20h137" stroke-width="5" fill="none"/>
+<rect x="94" y="119" width="212" height="224" rx="20" fill="#C6B8DA"/>
+<circle cx="205" cy="162" r="17" fill="#F5DB72"/>
+<path d="m193 187 27 6-12 78-36-6Z" fill="#F5DB72"/>
+<path d="m198 196-36 34-25-20m77-9 30 30 29-22" fill="none" stroke-width="10"/>
+<path d="m173 265 35 6-20 47h-28l19-36m26-11 36 33-15 17-41-27" fill="#E5EDDA"/>
+<path d="M112 365h114m-114 20h162" fill="none" stroke-width="4"/>
+<circle cx="126" cy="433" r="20" fill="#F5DB72"/><path d="m117 433 6 6 12-14" fill="none"/>
+<path d="M165 425h101m-101 18h70m-54 73h39" fill="none" stroke-width="4"/>
+<path d="M99 480h202" fill="none"/></g>''')
+
+CHART=artwork(715,272,'''<path d="M40 16v208h645M40 64h645M40 112h645M40 160h645" fill="none" stroke="#89977A" stroke-width="1"/>
+<path d="m40 200 92-31 92 14 92-57 92 15 92-57 92 16 93-68v192H40Z" fill="#E6E8BF" stroke="none"/>
+<path d="m40 200 92-31 92 14 92-57 92 15 92-57 92 16 93-68" fill="none" stroke-width="4"/>
+<circle cx="132" cy="169" r="6" fill="#C6B8DA"/><circle cx="316" cy="126" r="6" fill="#C6B8DA"/><circle cx="500" cy="84" r="6" fill="#C6B8DA"/><circle cx="685" cy="32" r="10" fill="#F5DB72"/>
+<path d="M40 224v8m215-8v8m215-8v8m215-8v8" fill="none"/>''')
+
+
+def header(title,subtitle):
+    return [text('Heading',310,96,820,title,56,700,INK,'CENTER',72),
+            text('Introduction',310,200,820,subtitle,20,400,MUTED,'CENTER',32)]
+
+
+def finish(number,title,height,nodes,content_bottom):
+    return dict(number=number,name=f'0{number} / {title}',w=1440,h=height,fill=BG,
+                contentTop=96,contentBottom=content_bottom,children=nodes)
+
+
+def information():
+    n=header('INFORMATION','A little movement. A lasting change.\nFind a routine that feels right for you.')
+    n += [svg('Simple movement illustration',100,320,505,576,RUNNER),
+          text('Editorial heading',730,320,610,'Built around you.',32,600,line=48),
+          text('Editorial body',730,392,610,'Make room for movement without changing\nyour whole day. Choose a session, find your\npace and build a routine one step at a time.',20,400,MUTED,line=32),
+          rect('Text divider',730,520,610,1,'#879577')]
+    for y,num,title,desc in [
+        (552,'01','Made for you','Start with your goals and your current level.\nFind a comfortable place to begin.'),
+        (680,'02','Fits your day','Move at home or on the go. Short sessions\nmake it easier to stay consistent.'),
+        (808,'03','See your progress','Keep track of completed workouts and\nnotice the small steps adding up.')]:
+        n += [text('List number '+num,730,y,85,num,24,500,line=32),
+              text('List heading '+num,835,y,505,title,24,600,line=32),
+              text('List body '+num,835,y+40,505,desc,20,400,MUTED,line=24)]
+    # Last text ends at 896; the frame continues exactly 96 px further.
+    return finish(2,'INFORMATION',992,n,896)
+
+
+def about():
+    n=header('ABOUT APP','Your next good habit starts here.\nThree simple steps from a goal to a routine.')
+    n += [svg('App illustration',205,320,400,560,PHONE)]
+    for y,num,title,desc in [
+        (336,'01','Set your goal','Choose what you want to work on,\nyour experience level and the time\nyou would like to spend moving.'),
+        (512,'02','Find your workout','Explore sessions for strength, mobility\nand cardio. Follow a clear guide and\nmove at a pace that feels right.'),
+        (688,'03','Build your habit','Save your activity and follow your\nprogress. Come back when you are\nready for your next small step.')]:
+        n += [text('Step number '+num,730,y,85,num,40,500,line=48),
+              text('Step heading '+num,835,y,505,title,28,600,line=40),
+              text('Step body '+num,835,y+56,505,desc,20,400,MUTED,line=24)]
+    n += [text('Closing line',730,848,610,'Small steps. Stronger you.',20,500,INK,line=32)]
+    return finish(4,'ABOUT APP',976,n,880)
+
+
+def categories():
+    n=header('TRAINING CATEGORIES','Different ways to move. One place to begin.\nChoose what feels good today.')
+    for i,(icon,title,lines) in enumerate(CATEGORY_CARDS):
+        children=[svg(title+' / illustration',24,24,352,208,ART[icon]),
                   rect('Step badge',24,240,48,32,YELLOW if i!=1 else PURPLE,16),
                   text('Step',24,240,48,f'0{i+1}',16,500,INK,'CENTER',32),
                   text('Card heading',24,288,352,title,28,600,INK,line=40),
                   text('Description',24,344,352,'\n'.join(lines),20,400,MUTED,line=24)]
-        n.append(dict(type='frame',name=f'{i+1:02d} / {title}',x=x,y=304,w=400,h=448,fill='#FFFFFF',radius=24,stroke='#707B61',children=children))
-    for x,label,key in [(310,p['left'],'previous'),(940,p['right'],'next')]:
-        n.append(dict(type='button',name=key,x=x,y=864,w=190,h=48,fill='#FFFFFF',radius=8,stroke=INK,
-                      label=label,target=(p['number']-1 if key=='previous' else p['number']+1)))
-    n += [text('Signature',625,872,190,'FitMe',24,600,INK,'CENTER',32),
-          text('Closing line',310,944,820,p['footer'],18,400,MUTED,'CENTER',24)]
-    return dict(number=p['number'],name=f"0{p['number']} / {p['title']}",w=1440,h=1024,fill=BG,children=n)
+        n.append(dict(type='frame',name=f'{i+1:02d} / {title}',x=100+i*420,y=304,w=400,h=448,
+                      fill='#FFFFFF',radius=24,stroke='#707B61',children=children))
+    return finish(5,'TRAINING CATEGORIES',848,n,752)
+
+
+def footer():
+    # Standalone SVG reconstruction. The plugin can replace it with the original footer.
+    c=[text('Footer brand',100,40,295,'FitMe',32,600,line=40),
+       text('Footer tagline',100,96,295,'Move your way.\nFeel the difference.',18,400,INK,line=24)]
+    for x,w,heading,lines in [(520,295,'Explore','About app\nTraining categories'),
+                               (835,295,'Your activity','Training plans\nYour progress'),
+                               (1150,190,'Information','Privacy policy\nTerms of use')]:
+        c += [text('Footer '+heading,x,40,w,heading,20,600,line=32),
+              text('Footer links '+heading,x,88,w,lines,18,400,INK,line=32)]
+    c += [rect('Footer divider',100,184,1240,1,'#6B795A'),
+          text('Footer copyright',100,208,1240,'© FitMe · Student design concept',16,400,INK,line=24)]
+    return dict(type='frame',name='Footer',role='footer',x=0,y=928,w=1440,h=264,
+                fill='#A7B58F',radius=0,children=c)
+
+
+def results():
+    n=header('RESULTS OF THE TRAINING','Every session is a small step forward.\nSee how a little consistency can add up.')
+    n += [text('Sample data label',100,320,400,'EXAMPLE / FOUR WEEKS',16,500,MUTED,line=24),
+          text('Completed sessions value',100,368,400,'12',80,600,line=96),
+          text('Completed sessions label',100,480,400,'sessions completed',20,400,MUTED,line=24),
+          rect('Statistics divider',100,536,400,1,'#879577'),
+          text('Weekly activity value',100,568,400,'3',80,600,line=96),
+          text('Weekly activity label',100,680,400,'active days per week',20,400,MUTED,line=24),
+          text('Statistics explanation',100,736,400,'A steady routine is built over time.\nFollow your own progress, not\nsomeone else’s pace.',20,400,MUTED,line=32),
+          text('Chart heading',625,320,715,'A little more consistent.',32,600,line=48),
+          text('Chart introduction',625,392,715,'Illustrative activity trend across four weeks',20,400,MUTED,line=32),
+          svg('Activity trend illustration',625,448,715,272,CHART)]
+    for x,label,align in [(625,'Week 1','LEFT'),(835,'Week 2','LEFT'),(1045,'Week 3','LEFT'),(1255,'Week 4','RIGHT')]:
+        n.append(text('Chart axis '+label,x,728,85,label,16,400,MUTED,align,line=24))
+    n += [text('Chart note',625,784,715,'Example data — not a guaranteed training result.',18,400,MUTED,line=24),
+          text('Chart caption',625,808,715,'Your pace. Your progress.',18,500,INK,line=24),footer()]
+    s=finish(6,'RESULTS OF THE TRAINING',1192,n,832)
+    s['footerTop']=928
+    return s
 
 
 def svg_node(n):
@@ -151,13 +247,13 @@ def svg_node(n):
     return f'<g id="{label}">{shape}</g>'
 
 
-SCENES=[scene(p) for p in PAGES]
+SCENES=[information(),about(),categories(),results()]
 if __name__=='__main__':
     (ROOT/'screens').mkdir(exist_ok=True)
     for s in SCENES:
-        svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1024" viewBox="0 0 1440 1024" role="img" aria-label="{s["name"]}"><title>{s["name"]}</title><rect width="1440" height="1024" fill="{BG}"/>'+''.join(svg_node(n) for n in s['children'])+'</svg>'
+        svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="{s["h"]}" viewBox="0 0 1440 {s["h"]}" role="img" aria-label="{s["name"]}"><title>{s["name"]}</title><rect width="1440" height="{s["h"]}" fill="{BG}"/>'+''.join(svg_node(n) for n in s['children'])+'</svg>'
         (ROOT/'screens'/f'0{s["number"]}.svg').write_text(svg)
     (ROOT/'scenes.json').write_text(json.dumps(SCENES,ensure_ascii=False,indent=2))
     template=(ROOT/'plugin'/'template.js').read_text()
     (ROOT/'plugin'/'code.js').write_text(template.replace('/*__SCENES__*/[]',json.dumps(SCENES,ensure_ascii=False)))
-    print('Built 3 SVG screens and the native Figma plugin.')
+    print('Built revision 2: screens 2, 4, 5, 6; native Figma importer.')
