@@ -1,0 +1,8 @@
+{
+  "name": "FitMe — все 6 макетов по дизайну",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {"allowedDomains": ["none"]}
+}
