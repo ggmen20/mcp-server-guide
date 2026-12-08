@@ -39,7 +39,7 @@ PAL = {
     # neck / hand skin (the original skin tones)
     'K': '#f7cbaf', 'k': '#f0b49e',
     # boots
-    'X': '#4a3328', 'x': '#33211d', 'Z': '#241820',
+    'X': '#4a3328', 'x': '#3a2620', 'Z': '#4a3328',
     # gold
     'g': '#e2bd52', 'G': '#b8943a',
     # original hair tones (used for the ends of the long hair)
@@ -247,6 +247,6 @@ if __name__ == '__main__':
     OUTDIR = sys.argv[2] if len(sys.argv) > 2 else '.'
     load(SRC)
     for name in VARIANTS:
-        path = os.path.join(OUTDIR, f'holo_newyear_{name}.png')
+        path = os.path.join(OUTDIR, f'holo_newyear_full_{name}.png')
         build(name).save(path)
         print('written', path)
